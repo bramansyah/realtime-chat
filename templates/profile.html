@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Profil - ChatKu{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-page {
+        min-height: 100vh; padding: 40px 0;
+        background: linear-gradient(135deg, #5B5EA6 0%, #4ECDC4 100%);
+    }
+    .profile-card {
+        background: white; border-radius: 20px; padding: 40px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .color-option {
+        width: 36px; height: 36px; border-radius: 50%;
+        display: inline-block; cursor: pointer; border: 3px solid transparent;
+        transition: transform 0.15s, border-color 0.15s;
+    }
+    .color-option:hover { transform: scale(1.15); }
+    .color-option.selected { border-color: var(--dark); transform: scale(1.15); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="profile-card">
+                    <div class="text-center mb-4">
+                        <div class="avatar avatar-xl mx-auto mb-3" id="previewAvatar"
+                             style="background: {{ user.avatar_color }};">
+                            {{ user.initials }}
+                        </div>
+                        <h4 class="fw-bold">{{ user.display_name or user.username }}</h4>
+                        <p class="text-muted">@{{ user.username }}</p>
+                    </div>
+
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="display_name" class="form-label">Nama Tampilan</label>
+                            <input type="text" class="form-control" id="display_name" name="display_name"
+                                   value="{{ user.display_name or '' }}" maxlength="50">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bio" class="form-label">Bio</label>
+                            <textarea class="form-control" id="bio" name="bio" rows="3" 
+                                      maxlength="200" placeholder="Ceritakan tentang dirimu...">{{ user.bio or '' }}</textarea>
+                            <small class="text-muted"><span id="bioCount">{{ (user.bio or '')|length }}</span>/200</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Warna Avatar</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for color in colors %}
+                                <div class="color-option {{ 'selected' if color == user.avatar_color }}" 
+                                     style="background: {{ color }};"
+                                     data-color="{{ color }}"
+                                     onclick="selectColor(this, '{{ color }}')"></div>
+                                {% endfor %}
+                            </div>
+                            <input type="hidden" name="avatar_color" id="avatarColor" value="{{ user.avatar_color }}">
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn text-white flex-fill" style="background: var(--primary);">
+                                <i class="fas fa-save"></i> Simpan
+                            </button>
+                            <a href="{{ url_for('chat') }}" class="btn btn-outline-secondary flex-fill">
+                                <i class="fas fa-arrow-left"></i> Kembali
+                            </a>
+                        </div>
+                    </form>
+
+                    <hr class="my-4">
+                    <div class="text-muted small">
+                        <p class="mb-1"><i class="fas fa-envelope"></i> {{ user.email }}</p>
+                        <p class="mb-1"><i class="fas fa-calendar"></i> Bergabung: {{ user.created_at.strftime('%d %B %Y') }}</p>
+                        <p class="mb-0"><i class="fas fa-door-open"></i> {{ user.rooms.count() }} room</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectColor(el, color) {
+    document.querySelectorAll('.color-option').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('avatarColor').value = color;
+    document.getElementById('previewAvatar').style.background = color;
+}
+
+document.getElementById('bio').addEventListener('input', function() {
+    document.getElementById('bioCount').textContent = this.value.length;
+});
+</script>
+{% endblock %}

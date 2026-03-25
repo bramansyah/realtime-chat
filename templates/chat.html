@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+
+{% block title %}Chat - {{ active_room.name if active_room else 'ChatKu' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { overflow: hidden; }
+    .chat-layout { display: flex; height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+        width: 280px; background: white; border-right: 1px solid #E0E0E0;
+        display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar-header {
+        padding: 16px; border-bottom: 1px solid #E0E0E0;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .sidebar-header h5 { margin: 0; color: var(--primary); font-weight: 700; }
+    .room-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .room-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 10px; cursor: pointer;
+        text-decoration: none; color: var(--dark); margin-bottom: 2px;
+        transition: background 0.15s;
+    }
+    .room-item:hover { background: #F0F2F5; color: var(--dark); }
+    .room-item.active { background: var(--primary); color: white; }
+    .room-item.active .text-muted { color: rgba(255,255,255,0.7) !important; }
+    .room-icon {
+        width: 40px; height: 40px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        color: white; font-weight: 700; font-size: 16px; flex-shrink: 0;
+    }
+    .room-info { flex: 1; min-width: 0; }
+    .room-name { font-weight: 600; font-size: 14px; }
+    .room-last-msg {
+        font-size: 12px; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Main chat */
+    .chat-main { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); }
+    .chat-header {
+        padding: 12px 20px; background: white; border-bottom: 1px solid #E0E0E0;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .chat-messages {
+        flex: 1; overflow-y: auto; padding: 20px;
+        display: flex; flex-direction: column; gap: 4px;
+    }
+    .chat-input-area {
+        padding: 12px 20px; background: white; border-top: 1px solid #E0E0E0;
+    }
+
+    /* Messages */
+    .message-group { display: flex; gap: 10px; max-width: 70%; margin-bottom: 4px; }
+    .message-group.own { flex-direction: row-reverse; margin-left: auto; }
+    .message-bubble {
+        background: white; border-radius: 16px 16px 16px 4px;
+        padding: 8px 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        position: relative;
+    }
+    .message-group.own .message-bubble {
+        background: var(--primary); color: white;
+        border-radius: 16px 16px 4px 16px;
+    }
+    .message-group.own .msg-time { color: rgba(255,255,255,0.6); }
+    .message-group.own .msg-author { display: none; }
+    .msg-author { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .msg-content { font-size: 14px; line-height: 1.4; word-break: break-word; }
+    .msg-time { font-size: 11px; color: #999; margin-top: 2px; }
+    .msg-edited { font-size: 10px; font-style: italic; opacity: 0.7; }
+
+    .system-message {
+        text-align: center; font-size: 12px; color: #999;
+        padding: 8px; font-style: italic;
+    }
+
+    .typing-indicator {
+        font-size: 12px; color: #999; font-style: italic;
+        padding: 4px 0; min-height: 24px;
+    }
+
+    /* Members sidebar */
+    .members-panel {
+        width: 220px; background: white; border-left: 1px solid #E0E0E0;
+        overflow-y: auto; padding: 16px;
+    }
+    .member-item {
+        display: flex; align-items: center; gap: 8px;
+        padding: 6px 0; font-size: 13px;
+    }
+
+    /* Message actions */
+    .message-actions {
+        display: none; position: absolute; top: -8px; right: 4px;
+        background: white; border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .message-group:hover .message-actions { display: flex; }
+    .message-actions button {
+        border: none; background: none; padding: 4px 6px;
+        font-size: 11px; cursor: pointer; color: #666;
+    }
+    .message-actions button:hover { color: var(--primary); }
+
+    /* No room selected */
+    .no-room {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        flex-direction: column; color: #999;
+    }
+
+    /* Public rooms section */
+    .public-rooms-section { padding: 8px; border-top: 1px solid #E0E0E0; }
+    .section-label {
+        font-size: 11px; font-weight: 700; text-transform: uppercase;
+        color: #999; padding: 8px 12px; letter-spacing: 1px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .sidebar { width: 100%; position: fixed; z-index: 100; left: -100%; transition: left 0.3s; }
+        .sidebar.open { left: 0; }
+        .members-panel { display: none; }
+        .message-group { max-width: 85%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h5><i class="fas fa-comments"></i> ChatKu</h5>
+            <div class="d-flex gap-1">
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createRoomModal" title="Buat Room">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <a href="{{ url_for('profile') }}" class="btn btn-sm btn-outline-secondary" title="Profil">
+                    <i class="fas fa-user-cog"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="section-label">Room Kamu</div>
+        <div class="room-list" id="roomList">
+            {% for room in my_rooms %}
+            <a href="{{ url_for('chat', slug=room.slug) }}" 
+               class="room-item {{ 'active' if active_room and active_room.slug == room.slug }}">
+                <div class="room-icon" style="background: {{ room.room_color }};">
+                    {% if room.is_private %}🔒{% else %}#{% endif %}
+                </div>
+                <div class="room-info">
+                    <div class="room-name">{{ room.name }}</div>
+                    {% set last = room.last_message %}
+                    {% if last %}
+                    <div class="room-last-msg text-muted">
+                        {{ last.author.display_name or last.author.username }}: {{ last.content[:30] }}
+                    </div>
+                    {% else %}
+                    <div class="room-last-msg text-muted">Belum ada pesan</div>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if public_rooms %}
+        <div class="public-rooms-section">
+            <div class="section-label">Room Publik</div>
+            {% for room in public_rooms %}
+            <a href="{{ url_for('join_room_route', slug=room.slug) }}" class="room-item">
+                <div class="room-icon" style="background: {{ room.room_color }}; opacity: 0.7;">#</div>
+                <div class="room-info">
+                    <div class="room-name">{{ room.name }}</div>
+                    <div class="room-last-msg text-muted">{{ room.member_count }} anggota</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="p-2 border-top">
+            <a href="{{ url_for('logout') }}" class="room-item text-danger">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-main">
+        {% if active_room %}
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm d-md-none" id="toggleSidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="room-icon" style="background: {{ active_room.room_color }}; width: 36px; height: 36px; font-size: 14px;">
+                    {% if active_room.is_private %}🔒{% else %}#{% endif %}
+                </div>
+                <div>
+                    <h6 class="mb-0 fw-bold">{{ active_room.name }}</h6>
+                    <small class="text-muted">{{ active_room.member_count }} anggota</small>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" id="toggleMembers" title="Anggota">
+                    <i class="fas fa-users"></i>
+                </button>
+                {% if active_room.owner_id != user.id %}
+                <a href="{{ url_for('leave_room_route', slug=active_room.slug) }}" 
+                   class="btn btn-sm btn-outline-danger" title="Keluar Room">
+                    <i class="fas fa-door-open"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="chat-messages" id="chatMessages">
+            {% for msg in messages %}
+                {% if msg.message_type == 'system' %}
+                    <div class="system-message">{{ msg.content }}</div>
+                {% else %}
+                    <div class="message-group {{ 'own' if msg.user_id == user.id }}" data-msg-id="{{ msg.id }}">
+                        {% if msg.user_id != user.id %}
+                        <div class="avatar avatar-sm" style="background: {{ msg.author.avatar_color }};">
+                            {{ msg.author.initials }}
+                        </div>
+                        {% endif %}
+                        <div class="message-bubble">
+                            {% if msg.user_id == user.id %}
+                            <div class="message-actions">
+                                <button onclick="editMessage({{ msg.id }}, '{{ msg.content|e }}')" title="Edit">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                <button onclick="deleteMessage({{ msg.id }})" title="Hapus">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            {% endif %}
+                            <div class="msg-author" style="color: {{ msg.author.avatar_color }};">
+                                {{ msg.author.display_name or msg.author.username }}
+                            </div>
+                            <div class="msg-content">{{ msg.content }}</div>
+                            <div class="msg-time">
+                                {{ msg.created_at.strftime('%H:%M') }}
+                                {% if msg.is_edited %}<span class="msg-edited">(diedit)</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator px-3" id="typingIndicator"></div>
+
+        <!-- Message Input -->
+        <div class="chat-input-area">
+            <form id="messageForm" class="d-flex gap-2">
+                <input type="text" class="form-control" id="messageInput" 
+                       placeholder="Ketik pesan..." maxlength="1000" autocomplete="off">
+                <button type="submit" class="btn text-white px-3" style="background: var(--primary);">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+
+        {% else %}
+        <!-- No Room Selected -->
+        <div class="no-room">
+            <div style="font-size: 80px;">💬</div>
+            <h4>Pilih Room untuk Mulai Chat</h4>
+            <p>Pilih room di sidebar atau buat room baru</p>
+            <button class="btn text-white" style="background: var(--primary);"
+                    data-bs-toggle="modal" data-bs-target="#createRoomModal">
+                <i class="fas fa-plus"></i> Buat Room Baru
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Members Panel -->
+    {% if active_room %}
+    <div class="members-panel" id="membersPanel">
+        <h6 class="fw-bold mb-3">
+            <i class="fas fa-users"></i> Anggota ({{ members|length }})
+        </h6>
+        {% for member in members %}
+        <div class="member-item">
+            <div class="online-badge {{ '' if member.is_online else 'offline' }}">
+                <div class="avatar avatar-sm" style="background: {{ member.avatar_color }};">
+                    {{ member.initials }}
+                </div>
+            </div>
+            <div>
+                <div class="fw-semibold" style="font-size: 13px;">
+                    {{ member.display_name or member.username }}
+                    {% if member.id == user.id %}<small class="text-muted">(kamu)</small>{% endif %}
+                </div>
+                <small class="text-muted">@{{ member.username }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Room Modal -->
+<div class="modal fade" id="createRoomModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Buat Room Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('create_room') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="roomName" class="form-label">Nama Room <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="roomName" name="name" required maxlength="50">
+                    </div>
+                    <div class="mb-3">
+                        <label for="roomDesc" class="form-label">Deskripsi</label>
+                        <input type="text" class="form-control" id="roomDesc" name="description" maxlength="200"
+                               placeholder="Tentang room ini...">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="isPrivate" name="is_private">
+                        <label class="form-check-label" for="isPrivate">
+                            <i class="fas fa-lock"></i> Room Private (hanya undangan)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn text-white" style="background: var(--primary);">
+                        <i class="fas fa-plus"></i> Buat Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+{% if active_room %}
+const socket = io();
+const roomSlug = '{{ active_room.slug }}';
+const currentUserId = {{ user.id }};
+let typingTimeout = null;
+
+// Auto scroll ke bawah
+const chatMessages = document.getElementById('chatMessages');
+chatMessages.scrollTop = chatMessages.scrollHeight;
+
+// Join room
+socket.emit('join', { room: roomSlug });
+
+// Terima pesan baru
+socket.on('new_message', function(msg) {
+    appendMessage(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+});
+
+// Typing indicator
+socket.on('typing_update', function(data) {
+    const indicator = document.getElementById('typingIndicator');
+    if (data.users.length > 0) {
+        const names = data.users.join(', ');
+        indicator.innerHTML = `<i class="fas fa-ellipsis fa-bounce"></i> ${names} sedang mengetik...`;
+    } else {
+        indicator.innerHTML = '';
+    }
+});
+
+// User status
+socket.on('user_status', function(data) {
+    // Update UI online/offline status
+    document.querySelectorAll('.member-item .online-badge').forEach(badge => {
+        // Re-render jika perlu
+    });
+});
+
+// Message edited
+socket.on('message_edited', function(msg) {
+    const el = document.querySelector(`[data-msg-id="${msg.id}"] .msg-content`);
+    if (el) {
+        el.textContent = msg.content;
+        const timeEl = el.parentElement.querySelector('.msg-time');
+        if (timeEl && !timeEl.querySelector('.msg-edited')) {
+            timeEl.innerHTML += ' <span class="msg-edited">(diedit)</span>';
+        }
+    }
+});
+
+// Message deleted
+socket.on('message_deleted', function(data) {
+    const el = document.querySelector(`[data-msg-id="${data.message_id}"]`);
+    if (el) el.remove();
+});
+
+// Kirim pesan
+document.getElementById('messageForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const input = document.getElementById('messageInput');
+    const content = input.value.trim();
+    if (!content) return;
+
+    socket.emit('message', { room: roomSlug, content: content });
+    input.value = '';
+
+    // Stop typing
+    socket.emit('typing', { room: roomSlug, is_typing: false });
+});
+
+// Typing detection
+document.getElementById('messageInput').addEventListener('input', function() {
+    socket.emit('typing', { room: roomSlug, is_typing: true });
+
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+        socket.emit('typing', { room: roomSlug, is_typing: false });
+    }, 2000);
+});
+
+function appendMessage(msg) {
+    const isOwn = msg.user.id === currentUserId;
+    let html = '';
+
+    if (msg.message_type === 'system') {
+        html = `<div class="system-message">${msg.content}</div>`;
+    } else {
+        html = `
+        <div class="message-group ${isOwn ? 'own' : ''}" data-msg-id="${msg.id}">
+            ${!isOwn ? `<div class="avatar avatar-sm" style="background: ${msg.user.avatar_color};">${msg.user.initials}</div>` : ''}
+            <div class="message-bubble">
+                ${isOwn ? `
+                <div class="message-actions">
+                    <button onclick="editMessage(${msg.id}, '${msg.content.replace(/'/g, "\\'")}')" title="Edit">
+                        <i class="fas fa-pen"></i>
+                    </button>
+                    <button onclick="deleteMessage(${msg.id})" title="Hapus">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>` : ''}
+                <div class="msg-author" style="color: ${msg.user.avatar_color};">${msg.user.display_name}</div>
+                <div class="msg-content">${escapeHtml(msg.content)}</div>
+                <div class="msg-time">${msg.time}</div>
+            </div>
+        </div>`;
+    }
+
+    chatMessages.insertAdjacentHTML('beforeend', html);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function editMessage(msgId, currentContent) {
+    const newContent = prompt('Edit pesan:', currentContent);
+    if (newContent && newContent.trim() !== currentContent) {
+        socket.emit('edit_message', { message_id: msgId, content: newContent.trim() });
+    }
+}
+
+function deleteMessage(msgId) {
+    if (confirm('Hapus pesan ini?')) {
+        socket.emit('delete_message', { message_id: msgId });
+    }
+}
+
+// Toggle sidebar (mobile)
+document.getElementById('toggleSidebar')?.addEventListener('click', function() {
+    document.getElementById('sidebar').classList.toggle('open');
+});
+
+// Toggle members panel
+document.getElementById('toggleMembers')?.addEventListener('click', function() {
+    const panel = document.getElementById('membersPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+
+// Cleanup on page leave
+window.addEventListener('beforeunload', function() {
+    socket.emit('leave', { room: roomSlug });
+});
+{% endif %}
+</script>
+{% endblock %}

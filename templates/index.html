@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}ChatKu - Real-time Chat App{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #5B5EA6 0%, #4ECDC4 100%);
+        display: flex; align-items: center;
+    }
+    .hero-card {
+        background: rgba(255,255,255,0.95);
+        border-radius: 20px; padding: 40px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .feature-icon {
+        width: 50px; height: 50px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem; color: white;
+    }
+    .chat-preview {
+        background: var(--chat-bg); border-radius: 16px;
+        padding: 20px; max-width: 350px; margin: 0 auto;
+    }
+    .chat-bubble {
+        background: white; border-radius: 12px 12px 12px 4px;
+        padding: 10px 14px; margin-bottom: 10px; max-width: 80%;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .chat-bubble.sent {
+        background: var(--primary); color: white;
+        border-radius: 12px 12px 4px 12px;
+        margin-left: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <div class="hero-card">
+                    <h1 class="fw-bold mb-3" style="color: var(--primary);">
+                        <i class="fas fa-comments"></i> ChatKu
+                    </h1>
+                    <p class="lead text-muted mb-4">
+                        Aplikasi chat real-time yang cepat dan mudah digunakan.
+                        Buat room, ajak teman, dan mulai ngobrol!
+                    </p>
+
+                    <div class="d-flex gap-3 mb-4">
+                        <a href="{{ url_for('register') }}" class="btn btn-lg px-4" 
+                           style="background: var(--primary); color: white;">
+                            <i class="fas fa-user-plus"></i> Daftar Gratis
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-lg btn-outline-secondary px-4">
+                            <i class="fas fa-sign-in-alt"></i> Masuk
+                        </a>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="feature-icon" style="background: #FF6B6B;">
+                                    <i class="fas fa-bolt"></i>
+                                </div>
+                                <small class="fw-semibold">Real-time Chat</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="feature-icon" style="background: #4ECDC4;">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <small class="fw-semibold">Chat Rooms</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="feature-icon" style="background: #45B7D1;">
+                                    <i class="fas fa-keyboard"></i>
+                                </div>
+                                <small class="fw-semibold">Typing Indicator</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="feature-icon" style="background: #96CEB4;">
+                                    <i class="fas fa-circle-dot"></i>
+                                </div>
+                                <small class="fw-semibold">Online Status</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 text-center">
+                <div class="chat-preview">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="avatar avatar-sm" style="background: #FF6B6B;">A</div>
+                        <small class="fw-bold text-muted">Room: Umum</small>
+                    </div>
+                    <div class="chat-bubble">
+                        <small class="fw-bold" style="color: var(--primary);">Andi</small>
+                        <div>Halo semuanya! 👋</div>
+                        <small class="text-muted">10:30</small>
+                    </div>
+                    <div class="chat-bubble sent">
+                        <div>Halo Andi! Apa kabar? 😊</div>
+                        <small style="opacity: 0.7;">10:31</small>
+                    </div>
+                    <div class="chat-bubble">
+                        <small class="fw-bold" style="color: #4ECDC4;">Budi</small>
+                        <div>Siapa mau ngobrol tentang coding?</div>
+                        <small class="text-muted">10:32</small>
+                    </div>
+                    <div class="text-start">
+                        <small class="text-muted fst-italic">
+                            <i class="fas fa-ellipsis fa-bounce"></i> Andi sedang mengetik...
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

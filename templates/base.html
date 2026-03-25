@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ChatKu - Real-time Chat{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #5B5EA6;
+            --secondary: #9B9ECE;
+            --accent: #4ECDC4;
+            --dark: #2C3E50;
+            --light-bg: #F8F9FA;
+            --chat-bg: #E8EDF2;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--light-bg); }
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700; font-size: 14px; flex-shrink: 0;
+        }
+        .avatar-sm { width: 32px; height: 32px; font-size: 12px; }
+        .avatar-lg { width: 60px; height: 60px; font-size: 22px; }
+        .avatar-xl { width: 80px; height: 80px; font-size: 28px; }
+        .online-badge { position: relative; }
+        .online-badge::after {
+            content: ''; position: absolute; bottom: 1px; right: 1px;
+            width: 10px; height: 10px; border-radius: 50%;
+            background: #2ECC71; border: 2px solid white;
+        }
+        .online-badge.offline::after { background: #95A5A6; }
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

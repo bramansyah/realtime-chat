@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Daftar - ChatKu{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-page {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #5B5EA6 0%, #4ECDC4 100%);
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px 0;
+    }
+    .auth-card {
+        background: white; border-radius: 20px; padding: 40px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        width: 100%; max-width: 420px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold" style="color: var(--primary);">
+                <i class="fas fa-comments"></i> ChatKu
+            </h2>
+            <p class="text-muted">Buat akun baru</p>
+        </div>
+
+        <form method="POST">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-at"></i></span>
+                    <input type="text" class="form-control" id="username" name="username" 
+                           required autofocus placeholder="contoh: john_doe" pattern="[a-z0-9_]+"
+                           minlength="3" maxlength="30">
+                </div>
+                <small class="text-muted">Huruf kecil, angka, underscore. 3-30 karakter.</small>
+            </div>
+
+            <div class="mb-3">
+                <label for="display_name" class="form-label">Nama Tampilan</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                    <input type="text" class="form-control" id="display_name" name="display_name" 
+                           placeholder="John Doe" maxlength="50">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                    <input type="email" class="form-control" id="email" name="email" 
+                           required placeholder="john@email.com">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                    <input type="password" class="form-control" id="password" name="password" 
+                           required placeholder="Minimal 6 karakter" minlength="6">
+                </div>
+            </div>
+
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-lg text-white" style="background: var(--primary);">
+                    <i class="fas fa-user-plus"></i> Daftar
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center">
+            <span class="text-muted">Sudah punya akun?</span>
+            <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none" 
+               style="color: var(--primary);">Masuk</a>
+        </div>
+
+        <div class="text-center mt-3">
+            <a href="{{ url_for('index') }}" class="text-muted text-decoration-none">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
